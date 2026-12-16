@@ -1,6 +1,8 @@
 # Changelog
 
 ## [Unreleased]
+### Changed
+- Upgrade pi dependencies to 1.10.0
 
 ## [1.4.2] - 2026-11-26
 ### Fixed

@@ -15,8 +15,8 @@ interface TestPrompt {
 }
 
 const models = [
-	getModel("anthropic", "claude-sonnet-4-5-20250929"),
-	getModel("openai", "gpt-5"),
+	getModel("anthropic", "claude-sonnet-4-6"),
+	getModel("openai", "gpt-5.1"),
 	getModel("google", "gemini-2.5-pro"),
 	getModel("openrouter", "z-ai/glm-4.6"),
 ];
