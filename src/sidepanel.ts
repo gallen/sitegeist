@@ -54,6 +54,7 @@ import { isToolNavigating, NavigateTool } from "./tools/navigate.js";
 import { FetchPageRuntimeProvider } from "./tools/repl/fetch-page-runtime-provider.js";
 import { createReplTool } from "./tools/repl/repl.js";
 import { BrowserJsRuntimeProvider, NavigateRuntimeProvider } from "./tools/repl/runtime-providers.js";
+import { type ReplTool, ToolsRuntimeProvider } from "./tools/repl/tools-runtime-provider.js";
 import * as port from "./utils/port.js";
 import "./utils/i18n-extension.js";
 import "./utils/live-reload.js";
@@ -562,6 +563,19 @@ const createAgent = async (initialState?: Partial<AgentState>, shouldSave = true
 				extractDocumentTool.corsProxyUrl = `${corsProxyUrl}/?url=`;
 			}
 
+			const extractImageTool = new ExtractImageTool();
+			extractImageTool.windowId = currentWindowId;
+			// Explicit allowlist: never expose the REPL itself or debugger to sandbox scripts.
+			const replTools: ReplTool[] = [];
+			replTools.push(
+				fetchPageTool,
+				navigateTool,
+				extractDocumentTool,
+				extractImageTool,
+				selectElementTool,
+				skillTool,
+			);
+			const replStore = new Map<string, string>();
 			const replTool = createReplTool();
 			replTool.sandboxUrlProvider = () => chrome.runtime.getURL("sandbox.html");
 
@@ -578,11 +592,9 @@ const createAgent = async (initialState?: Partial<AgentState>, shouldSave = true
 					new BrowserJsRuntimeProvider(pageProviders), // Pass to page context
 					new NavigateRuntimeProvider(navigateTool),
 					new FetchPageRuntimeProvider(fetchPageTool),
+					new ToolsRuntimeProvider(replTools, replStore),
 				];
 			};
-
-			const extractImageTool = new ExtractImageTool();
-			extractImageTool.windowId = currentWindowId;
 
 			// Add tools individually so TypeScript doesn't compare their schema-derived types.
 			const tools: unknown[] = [];

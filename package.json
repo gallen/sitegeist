@@ -12,7 +12,7 @@
 		"dev": "concurrently -n \"build,css,server\" -c \"blue,green,yellow\" \"node ./scripts/build.mjs --watch\" \"tailwindcss -i ./src/app.css -o ./dist-chrome/app.css --watch\" \"node ./scripts/dev-server.mjs\"",
 		"typecheck": "tsc --noEmit",
 		"check": "biome check --write . && tsc --noEmit && npm test && cd site && npm run check",
-		"test": "tsx --test src/tools/fetch-page-content.test.ts",
+		"test": "tsx --test src/tools/fetch-page-content.test.ts src/tools/repl/tools-runtime-provider.test.ts",
 		"prepare": "husky"
 	},
 	"dependencies": {

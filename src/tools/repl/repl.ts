@@ -20,6 +20,7 @@ import { type Static, Type } from "typebox";
 import { REPL_TOOL_DESCRIPTION } from "../../prompts/prompts.js";
 import "../../utils/i18n-extension.js";
 import { injectOverlayForActiveTab, removeOverlayForActiveTab } from "./overlay-inject.js";
+import { limitOutput, ToolsRuntimeProvider } from "./tools-runtime-provider.js";
 
 // Execute JavaScript code with attachments using SandboxedIframe
 export async function executeJavaScript(
@@ -79,7 +80,7 @@ export async function executeJavaScript(
 	document.body.appendChild(sandbox);
 
 	try {
-		const sandboxId = `repl-${Date.now()}-${Math.random().toString(36).substring(7)}`;
+		const sandboxId = `repl-${crypto.randomUUID()}`;
 
 		// Pass providers to execute (router handles all message routing)
 		// No additional consumers needed - execute() has its own internal consumer
@@ -104,7 +105,7 @@ export async function executeJavaScript(
 			output += `Error: ${result.error?.message || "Unknown error"}\n${result.error?.stack || ""}`;
 
 			// Throw error so tool call is marked as failed
-			throw new Error(output.trim());
+			throw new Error(limitOutput(output.trim()));
 		}
 
 		// Add return value if present
@@ -132,7 +133,7 @@ export async function executeJavaScript(
 		}
 
 		return {
-			output: output.trim() || "Code executed successfully (no output)",
+			output: limitOutput(output.trim()) || "Code executed successfully (no output)",
 			files: result.files,
 		};
 	} catch (error: unknown) {
@@ -199,13 +200,8 @@ export function createReplTool(): AgentTool<typeof replSchema, ReplToolResult> &
 		},
 		parameters: replSchema,
 		execute: async function (_toolCallId: string, args: Static<typeof replSchema>, signal?: AbortSignal) {
-			const result = await executeJavaScript(
-				args.code,
-				this.runtimeProvidersFactory?.() ?? [],
-				signal,
-				this.sandboxUrlProvider,
-				args.title,
-			);
+			const providers = this.runtimeProvidersFactory?.() ?? [];
+			const result = await executeJavaScript(args.code, providers, signal, this.sandboxUrlProvider, args.title);
 			// Convert files to JSON-serializable with base64 payloads
 			const files = (result.files || []).map((f) => {
 				const toBase64 = (input: string | Uint8Array): { base64: string; size: number } => {
@@ -246,7 +242,10 @@ export function createReplTool(): AgentTool<typeof replSchema, ReplToolResult> &
 					contentBase64: base64,
 				};
 			});
-			return { content: [{ type: "text", text: result.output }], details: { files } };
+			const bridge = providers.find((provider) => provider instanceof ToolsRuntimeProvider);
+			if (bridge?.outputError) throw new Error(bridge.outputError);
+			const images = bridge?.images ?? [];
+			return { content: [{ type: "text", text: result.output }, ...images], details: { files } };
 		},
 	};
 	return tool;
@@ -310,6 +309,7 @@ export const javascriptReplRenderer: ToolRenderer<ReplParams, ReplResult> = {
 							<code-block .code=${params.code || ""} language="javascript"></code-block>
 							${output ? html`<console-block .content=${output} .variant=${result.isError ? "error" : "default"}></console-block>` : ""}
 						</div>
+						${result.content.filter((c) => c.type === "image").map((c) => html`<img class="max-w-full" alt="REPL output" src="data:${c.mimeType};base64,${c.data}" />`)}
 						${
 							attachments.length
 								? html`<div class="flex flex-wrap gap-2 mt-3">

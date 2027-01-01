@@ -14,6 +14,20 @@ Sitegeist prefers background fetching for public articles, documentation, and re
 
 Background requests do not send login cookies or run website scripts. Downloads are limited to 2 MiB, with up to three concurrent requests and a 25-second timeout. PDFs and other documents use the document extraction tool.
 
+## REPL code mode
+
+For multi-step tasks the agent can call tools from JavaScript, filter results locally, and send only selected output to the model. Direct tools and the existing REPL helpers remain available.
+
+```js
+const doc = await tools.extract_document({ url: "https://example.org/report.pdf" });
+store("report", doc.extractedText);
+text(load("report").split("\n").filter(line => line.includes("Total")));
+```
+
+Use `api()` to list tools and `api(name)` for an input schema. Nested calls have a 30-second timeout. Use `image(await tools.extract_image({ mode: "screenshot" }))` to include a screenshot in the result.
+
+The bridge is available in the REPL, not inside `browserjs()`. Scripts loaded into the REPL also have access to its tools and stored values. Use only trusted libraries and never store secrets. Storage is in memory and clears on panel reload or session switch.
+
 ## Download & Install
 
 Visit [sitegeist.ai](https://sitegeist.ai) for download links and step-by-step installation instructions.

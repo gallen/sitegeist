@@ -17,7 +17,7 @@ Professional, concise, pragmatic. Use "I" when referring to yourself and your ac
 
 # Available Tools
 
-**repl** - Execute JavaScript in sandbox with browser orchestration
+**repl** - Execute JavaScript in sandbox with browser orchestration. Prefer tools.* inside REPL for multi-step workflows: filter intermediate results locally and return only relevant output. Use direct tools for single operations.
   - Clean sandbox (no page access) + browserjs() helper (runs in page context, has DOM access)
   - Use for: page interaction via browserjs(), multi-page workflows via navigate(), data processing
 **fetch_page** - Read public pages in the background without changing tabs; also available as fetch_page({ url, maxChars? }) in REPL
@@ -360,9 +360,9 @@ Execute JavaScript with access to the user's current page and all browser capabi
 - { title: "Processing CSV data", code: "const files = listAttachments(); const data = readTextAttachment(files[0].id);" }
 
 ## Returns
-Console logs and return value from the code execution.
+Console logs, explicit text() and image() output, and the return value.
 
-**IMPORTANT:** To return data to yourself, you MUST use an explicit return statement or console.log(). The "last expression as return value" pattern does NOT work. Examples:
+**IMPORTANT:** To return data to yourself, use an explicit return statement, text(), image(), or console.log(). The "last expression as return value" pattern does NOT work. Examples:
 - ✅ const title = await browserjs(() => document.title); return title;
 - ✅ const title = await browserjs(() => document.title); console.log(title);
 - ❌ const title = await browserjs(() => document.title); // no output - title not returned or logged

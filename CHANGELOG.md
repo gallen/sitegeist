@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+### Added
+- REPL code mode with approved tool calls, schema discovery, temporary session storage, image output and bounded text results.
+
 ## [1.4.3] - 2026-12-15
 ### Changed
 - Upgrade pi dependencies to 1.10.0
